@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>auto-video · 把素材变成一条片</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="auto-video 首页">
+      <span class="brand-mark">AV</span>
+      <span class="brand-text"><strong>auto-video</strong><small>一分钟讲明白 · 本地工作台</small></span>
+    </a>
+    <div class="topbar-right">
+      <span class="pill" id="envPill"><i class="dot"></i><span id="envText">环境自检中…</span></span>
+      <span class="pill pill-ghost">9:16 · 1080×1920 · 30fps</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="hero-row">
+      <div class="hero-copy">
+        <p class="eyebrow">BRIEF → FILM · 方案二 · 确定性工作流</p>
+        <h1>把素材，<span class="hl">变成一条片。</span></h1>
+        <p class="hero-sub">一段讲解稿、一份资料，或一个主题。读取 → 分镜 → 配音 → 图形渲染 → 检查 → 成片，一条本地管线直接交付。</p>
+      </div>
+      <div class="hero-tags" aria-hidden="true">
+        <span class="tag tag-yellow">HTML / CSS / GSAP</span>
+        <span class="tag tag-teal">Kokoro TTS</span>
+        <span class="tag tag-coral">HyperFrames</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <!-- ── 输入 ─────────────────────────────────────────── -->
+      <section class="panel creator" aria-labelledby="creatorTitle">
+        <div class="panel-heading">
+          <div>
+            <p class="step-label"><span>01</span> 素材与要求</p>
+            <h2 id="creatorTitle">今天想讲什么？</h2>
+          </div>
+          <span class="stamp-note">本地运行<br>不上传云端</span>
+        </div>
+
+        <form id="createForm" novalidate>
+          <fieldset id="formFields" class="form-fields">
+            <div class="field">
+              <div class="field-top">
+                <label for="material">素材 <span class="req">必填其一</span></label>
+                <div class="field-actions">
+                  <button type="button" class="link-btn" id="sampleBtn">载入最小样例</button>
+                  <label class="link-btn upload-btn">上传文件<input type="file" id="fileInput" accept=".md,.txt,.json,.srt,.vtt,.csv" hidden></label>
+                </div>
+              </div>
+              <textarea id="material" name="material" rows="10" maxlength="30000" spellcheck="false" placeholder="粘贴讲解稿、资料正文，或按结构化素材格式书写：&#10;&#10;# 主题标题&#10;## 小节标题&#10;口播：这一节要讲的话……&#10;……"></textarea>
+              <div class="field-foot"><span id="charCount">0 字</span><span id="fileHint" class="hint">也可点上方“上传文件”，支持 .md / .txt / .json / .srt / .vtt / .csv</span></div>
+            </div>
+
+            <details class="optional-block" id="briefDetails">
+              <summary><span>细化文案与版面</span><small>可选 · 标题、关键词、栏目、创作要求</small></summary>
+              <div class="optional-body">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="title">标题覆盖 <small>留空则从素材提取</small></label>
+                    <input type="text" id="title" name="title" maxlength="40" placeholder="例如：刚认识就叫宝贝？">
+                  </div>
+                  <div class="field">
+                    <label for="keywords">三个关键词 <small>用逗号分隔</small></label>
+                    <input type="text" id="keywords" name="keywords" maxlength="80" placeholder="进度,细节,边界">
+                  </div>
+                  <div class="field">
+                    <label for="series">栏目名</label>
+                    <input type="text" id="series" name="series" maxlength="20" placeholder="一分钟讲明白">
+                  </div>
+                  <div class="field">
+                    <label for="episode">期号</label>
+                    <input type="text" id="episode" name="episode" maxlength="12" placeholder="EP.01">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="requirements">文案要求 <small>给分镜规划器的额外要求；本地规则模式下不生效</small></label>
+                  <textarea id="requirements" name="requirements" rows="2" maxlength="800" placeholder="例如：语气克制，面向 25–35 岁读者，最后引导评论区互动。"></textarea>
+                </div>
+              </div>
+            </details>
+
+            <div class="section-rule"><span>成片设置</span></div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="duration">目标时长 <small>秒</small></label>
+                <input type="number" id="duration" name="duration" min="10" max="180" step="1" value="45" inputmode="numeric">
+              </div>
+              <div class="field">
+                <label for="llm">分镜方式</label>
+                <select id="llm" name="llm">
+                  <option value="local" selected>本地规则（不调用 API）</option>
+                  <option value="auto">自动：有 Key 用百炼，失败回退本地</option>
+                  <option value="bailian">只用百炼 qwen-plus</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tts">配音方式</label>
+                <select id="tts" name="tts">
+                  <option value="local" selected>本地 Kokoro（不调用 API）</option>
+                  <option value="auto">自动：有 Key 用百炼，失败回退本地</option>
+                  <option value="bailian">只用百炼 Qwen TTS</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="voice">音色</label>
+                <select id="voice" name="voice"></select>
+              </div>
+              <div class="field">
+                <label for="speed">本地语速 <small>0.6–1.6</small></label>
+                <input type="number" id="speed" name="speed" min="0.6" max="1.6" step="0.01" value="1.02" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="quality">渲染质量</label>
+                <select id="quality" name="quality">
+                  <option value="delivery" selected>delivery · 交付（推荐）</option>
+                  <option value="high">high · 更高画质，更慢</option>
+                  <option value="looks">looks · 质感优先</option>
+                  <option value="standard">standard · 标准</option>
+                  <option value="draft">draft · 草稿快出</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-between switch-row">
+              <label class="switch"><input type="checkbox" id="render" name="render" checked><span class="switch-ui"></span><span>渲染成片 <small>关闭 = 只构建工程并检查，不调用浏览器渲染</small></span></label>
+              <div class="field inline-field"><label for="name">文件名 <small>英文</small></label><input type="text" id="name" name="name" maxlength="40" placeholder="video" pattern="[A-Za-z0-9_-]*"></div>
+            </div>
+
+            <details class="optional-block">
+              <summary><span>百炼 API（可选）</span><small id="keyHint">正在读取配置状态…</small></summary>
+              <div class="optional-body">
+                <div class="field">
+                  <label for="apiKey">DASHSCOPE_API_KEY <small>只用于本次运行，不写入磁盘、不显示在日志</small></label>
+                  <input type="password" id="apiKey" name="apiKey" autocomplete="off" spellcheck="false" placeholder="留空则使用环境变量 / auto-video/.env">
+                  <p class="hint">本会话已配置时无需填写。填了 Key 且分镜或配音选择 auto / bailian 才会发起远程调用；显式指定 bailian 失败会立即停止，不悄悄降级。</p>
+                </div>
+              </div>
+            </details>
+
+            <div id="formError" class="form-error" role="alert" hidden></div>
+            <div class="submit-row">
+              <button type="submit" id="startBtn" class="primary-btn"><span id="startBtnText">生成成片</span><span class="btn-arrow" aria-hidden="true">↗</span></button>
+              <p class="submit-note">默认本地完整跑一遍约 3–5 分钟。<br>同一时间只运行一条；确认样例后再批量生成。</p>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <!-- ── 进度与结果 ───────────────────────────────────── -->
+      <section class="panel studio" aria-labelledby="studioTitle">
+        <div class="panel-heading studio-heading">
+          <div>
+            <p class="step-label"><span>02</span> 制作现场</p>
+            <h2 id="studioTitle">从素材到成片</h2>
+          </div>
+          <span class="mini-status" id="activeSummary">等待任务</span>
+        </div>
+
+        <div class="progress-block" id="progressBlock">
+          <div class="progress-top">
+            <div class="progress-current"><span class="spinner" id="progressSpinner" hidden></span><strong id="progressLabel">还没有任务</strong></div>
+            <div class="progress-num"><span id="progressPercent">0</span><small>%</small></div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+          <div class="progress-meta"><span id="progressElapsed">—</span><span id="progressId"></span><button type="button" class="cancel-btn" id="cancelBtn" hidden>取消任务</button></div>
+          <ol class="step-grid" id="stepGrid" aria-label="八个阶段"></ol>
+        </div>
+
+        <div id="resultEmpty" class="result-empty">
+          <div class="empty-art" aria-hidden="true"><span>▶</span></div>
+          <h3>成片会出现在这里</h3>
+          <p>填好左侧素材，点“生成成片”。完成后可在这里播放/下载视频、查看六宫格预览、交付说明与验收清单。</p>
+        </div>
+
+        <div id="resultContent" class="result-content" hidden>
+          <div class="result-title-row">
+            <div>
+              <p class="eyebrow" id="resultEyebrow">RESULT</p>
+              <h3 id="resultTitle">—</h3>
+            </div>
+            <span class="status-chip" id="resultStatus">—</span>
+          </div>
+          <div id="resultError" class="error-box" hidden></div>
+
+          <div class="result-main">
+            <div class="video-card">
+              <video id="resultVideo" playsinline controls preload="metadata" poster=""></video>
+              <div id="videoPlaceholder" class="video-placeholder">
+                <span class="ph-icon">◌</span>
+                <strong id="videoPlaceholderTitle">正在制作</strong>
+                <small id="videoPlaceholderText">成片渲染完成后自动出现，可在这里播放。</small>
+              </div>
+            </div>
+            <div class="result-side">
+              <div class="spec-list" id="specList"></div>
+              <div class="download-grid" id="downloadGrid"></div>
+              <div class="mini-gallery">
+                <p class="mini-label">六宫格预览 <small>各镜中点抽帧</small></p>
+                <button type="button" class="sheet-btn" id="sheetBtn" hidden title="查看大图"><img id="sheetImg" alt="六宫格预览"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-tabs" role="tablist" aria-label="交付文档与日志">
+            <button type="button" class="doc-tab" data-tab="notes" role="tab">交付说明</button>
+            <button type="button" class="doc-tab" data-tab="checklist" role="tab">验收清单</button>
+            <button type="button" class="doc-tab" data-tab="subtitles" role="tab">SRT 字幕</button>
+            <button type="button" class="doc-tab" data-tab="logs" role="tab">运行日志</button>
+          </div>
+          <pre class="doc-view" id="docView" tabindex="0">任务运行完成后，这里会显示交付说明、验收清单与日志。</pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- ── 历史任务 ─────────────────────────────────────────── -->
+    <section class="history-block" aria-labelledby="historyTitle">
+      <div class="history-head">
+        <div>
+          <p class="step-label"><span>03</span> 项目回放</p>
+          <h2 id="historyTitle">最近的任务</h2>
+        </div>
+        <button type="button" class="ghost-btn" id="refreshBtn">刷新列表</button>
+      </div>
+      <div id="historyList" class="history-list"><p class="muted">加载中…</p></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><strong>auto-video</strong> <span>v0.1.0</span> · 素材进，成片出。</div>
+    <div class="footer-right">本地 127.0.0.1 · 密钥只从环境 / .env 读取 · 已知限制见交付说明</div>
+  </footer>
+
+  <dialog id="sheetDialog" class="sheet-dialog">
+    <button type="button" class="dialog-close" id="sheetClose" aria-label="关闭大图">×</button>
+    <img id="sheetLarge" alt="六宫格预览大图">
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
